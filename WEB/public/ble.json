@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "deviceName": "TileLab1",
+  "hardware": "STEVAL-BCN002V1 (sensor) + STEVAL-BCN002V1D (adapter)",
+  "service": "53b10000-7602-4c48-9b4d-407a63ef1101",
+  "properties": [
+    "read",
+    "notify"
+  ],
+  "connections": 1,
+  "security": "No pairing required",
+  "byteOrder": "little-endian",
+  "offsetBase": 0,
+  "header": [
+    {
+      "offset": 0,
+      "type": "u32",
+      "name": "tick",
+      "unit": "ms since board boot, wraps mod 2^32"
+    },
+    {
+      "offset": 4,
+      "type": "u8",
+      "name": "status"
+    }
+  ],
+  "status": {
+    "0": "ok",
+    "1": "starting",
+    "2": "fault",
+    "3": "out of range (distance only)",
+    "4": "off (sound only)"
+  },
+  "rules": [
+    "Only decode payload for status 0. Treat distance status 3 as null, other invalid values as missing.",
+    "Subscribe via CCCD 0x2902 (01 00). Independent subscriptions. Sound starts on subscribe, stops on unsubscribe or disconnect.",
+    "Divide each integer by divisor. XYZ(W) values form a vector under the characteristic name. sound and peak are separate fields.",
+    "Nominal rates are targets. Samples may be coalesced. Do not assume synchronized arrival."
+  ],
+  "characteristics": {
+    "acceleration": {
+      "uuid": "53b10001-7602-4c48-9b4d-407a63ef1101",
+      "component": "LSM6DSO",
+      "bytes": 11,
+      "type": "i16",
+      "fields": [
+        "x",
+        "y",
+        "z"
+      ],
+      "offsets": [
+        5,
+        7,
+        9
+      ],
+      "divisor": 1000,
+      "unit": "g",
+      "targetHz": 20
+    },
+    "gyroscope": {
+      "uuid": "53b10002-7602-4c48-9b4d-407a63ef1101",
+      "component": "LSM6DSO",
+      "bytes": 17,
+      "type": "i32",
+      "fields": [
+        "x",
+        "y",
+        "z"
+      ],
+      "offsets": [
+        5,
+        9,
+        13
+      ],
+      "divisor": 1000,
+      "unit": "°/s",
+      "targetHz": 20
+    },
+    "magnetic": {
+      "uuid": "53b10003-7602-4c48-9b4d-407a63ef1101",
+      "component": "LIS2MDL",
+      "bytes": 17,
+      "type": "i32",
+      "fields": [
+        "x",
+        "y",
+        "z"
+      ],
+      "offsets": [
+        5,
+        9,
+        13
+      ],
+      "divisor": 10,
+      "unit": "µT",
+      "targetHz": 20
+    },
+    "distance": {
+      "uuid": "53b10004-7602-4c48-9b4d-407a63ef1101",
+      "component": "VL53L1X",
+      "bytes": 7,
+      "type": "u16",
+      "fields": [
+        "distance"
+      ],
+      "offsets": [
+        5
+      ],
+      "divisor": 1,
+      "unit": "mm",
+      "targetHz": 10
+    },
+    "temperature": {
+      "uuid": "53b10005-7602-4c48-9b4d-407a63ef1101",
+      "component": "HTS221",
+      "bytes": 7,
+      "type": "i16",
+      "fields": [
+        "temperature"
+      ],
+      "offsets": [
+        5
+      ],
+      "divisor": 10,
+      "unit": "°C",
+      "targetHz": 2
+    },
+    "humidity": {
+      "uuid": "53b10006-7602-4c48-9b4d-407a63ef1101",
+      "component": "HTS221",
+      "bytes": 7,
+      "type": "u16",
+      "fields": [
+        "humidity"
+      ],
+      "offsets": [
+        5
+      ],
+      "divisor": 10,
+      "unit": "%RH",
+      "targetHz": 2
+    },
+    "pressure": {
+      "uuid": "53b10007-7602-4c48-9b4d-407a63ef1101",
+      "component": "LPS22HH",
+      "bytes": 9,
+      "type": "u32",
+      "fields": [
+        "pressure"
+      ],
+      "offsets": [
+        5
+      ],
+      "divisor": 100,
+      "unit": "hPa",
+      "targetHz": 2
+    },
+    "sound": {
+      "uuid": "53b10008-7602-4c48-9b4d-407a63ef1101",
+      "component": "MP34DT05-A",
+      "bytes": 9,
+      "type": "i16",
+      "fields": [
+        "sound",
+        "peak"
+      ],
+      "offsets": [
+        5,
+        7
+      ],
+      "divisor": 100,
+      "unit": "dBFS",
+      "targetHz": 10
+    },
+    "voltage": {
+      "uuid": "53b10009-7602-4c48-9b4d-407a63ef1101",
+      "component": "BlueNRG-2 ADC",
+      "bytes": 7,
+      "type": "u16",
+      "fields": [
+        "voltage"
+      ],
+      "offsets": [
+        5
+      ],
+      "divisor": 1000,
+      "unit": "V",
+      "targetHz": 0.2
+    },
+    "heading": {
+      "uuid": "53b1000a-7602-4c48-9b4d-407a63ef1101",
+      "component": "MotionFX",
+      "bytes": 7,
+      "type": "u16",
+      "fields": [
+        "heading"
+      ],
+      "offsets": [
+        5
+      ],
+      "divisor": 100,
+      "unit": "°",
+      "targetHz": 20
+    },
+    "rotation": {
+      "uuid": "53b1000b-7602-4c48-9b4d-407a63ef1101",
+      "component": "MotionFX",
+      "bytes": 13,
+      "type": "i16",
+      "fields": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ],
+      "offsets": [
+        5,
+        7,
+        9,
+        11
+      ],
+      "divisor": 10000,
+      "unit": "1",
+      "targetHz": 20
+    }
+  }
+}

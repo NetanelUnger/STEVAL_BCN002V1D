@@ -272,6 +272,33 @@ static void set_audio(bool enable) {
 
 static void adc_tick(uint32_t ms) {
     static uint32_t battery_ms, sound_ms;
+    static unsigned conversions_left;
+    static float sum;
+    if (conversions_left) {
+        // A PDM-to-voltage switch leaves a transient in the ADC filter.
+        // Allow BLE to run between conversions. Reading IRQRAW consumes EOC.
+        if (ADC_GetFlagStatus(ADC_FLAG_EOC) != RESET) {
+            int16_t raw = ADC_GetRawData();
+            if (conversions_left <= 4) sum += ADC_ConvertBatterySensor(raw, ADC_ReferenceVoltage_0V6);
+            if (--conversions_left) {
+                ADC_Cmd(ENABLE);
+                return;
+            }
+            uint16_t mv = (uint16_t)(sum * 250.0f + 0.5f);
+            publish(VOLTS, ms, VALID, &mv);
+        } else if (ms - battery_ms < 80) {
+            return;
+        } else {
+            conversions_left = 0;
+            publish(VOLTS, ms, FAULT, NULL);
+        }
+        // Resume only if the client still wants audio.
+        if (recording != audio_requested)
+            publish(SOUND, ms, audio_requested ? STARTING : OFF, NULL);
+        set_audio(audio_requested);
+        sound_ms = ms;
+        return;
+    }
     if (recording != audio_requested) {
         set_audio(audio_requested);
         sound_ms = ms;
@@ -289,16 +316,12 @@ static void adc_tick(uint32_t ms) {
         publish(SOUND, ms, FAULT, NULL);
         sound_ms = ms;
     }
-    // Share the ADC only at a window boundary. Resume PDM after one voltage read.
+    // Only switch the ADC at a window boundary or when audio is idle.
     if ((!battery_ms || ms-battery_ms >= 5000) && (!recording || sound_ms == ms)) {
         battery_ms = ms;
+        sum = 0;
+        conversions_left = 11;
         ADC_DMA_Configuration(ADC_Input_BattSensor);
-        uint32_t start = SystemClockTick;
-        while (ADC_GetFlagStatus(ADC_FLAG_EOC)==RESET && SystemClockTick-start < 3) {}
-        bool ok = ADC_GetFlagStatus(ADC_FLAG_EOC)!=RESET;
-        uint16_t mv = ok ? ADC_ConvertBatterySensor(ADC_GetRawData(),ADC_ReferenceVoltage_0V6)*1000 : 0;
-        publish(VOLTS, ms, ok ? VALID : FAULT, &mv);
-        set_audio(audio_requested);
     }
 }
 

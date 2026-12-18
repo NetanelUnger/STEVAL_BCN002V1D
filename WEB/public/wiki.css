@@ -1,0 +1,47 @@
+.guide {max-width:990px;padding:40px 0 64px;line-height:1.68;color:#c2d0e7}
+.guide h1,.guide h2,.guide h3,.guide strong,.guide b {color:var(--text);font-weight:580}
+.guide h1 {line-height:1.2}
+.guide h2 {font-size:25px;margin-bottom:12px}
+.guide h3 {font-size:20px;margin:20px 0 10px}
+.guide p {max-width:86ch;margin:10px 0}
+.guide li {padding-right:4px;margin:6px 0}
+.guide li::marker {color:var(--blue)}
+.guide ol,.guide ul {padding-inline-start:20px}
+.guide section {border-top:1px solid var(--stroke);margin-top:28px;padding-top:24px}
+.intro {display:flex;align-items:center;gap:32px}
+.intro img {filter:drop-shadow(0 10px 25px #2c8cfa3b)}
+.links {display:flex;gap:10px 22px;flex-wrap:wrap;margin-top:18px}
+.guide a:hover {text-decoration:underline}
+.guide code {font-size:.93em;color:#a5d9ff;overflow-wrap:anywhere}
+.guide pre {padding:18px;border:1px solid var(--stroke);background:#08101d;border-radius:12px;overflow:auto;color:#94eadc;line-height:1.65;font-size:14px}
+.guide details {border:1px solid var(--stroke);border-radius:12px;margin:18px 0;background:#101c2e;padding:12px 18px}
+.guide summary {cursor:pointer;color:var(--text);font-weight:500}
+.guide summary::marker {color:var(--blue)}
+.table {overflow:auto;border:1px solid var(--stroke);border-radius:14px;margin:18px 0}
+table {width:100%;border-collapse:collapse;text-align:right;font-size:15px;background:#0c1626}
+thead {background:#16253b}
+th {font-weight:550;color:#dfeeff}
+th,td {padding:12px 16px;white-space:nowrap}
+td {vertical-align:top;border-top:1px solid var(--stroke)}
+td:nth-child(2) {width:56%}
+.guide td p {white-space:normal;font-size:14px;margin:2px 0 0}
+.guide td code {display:block;text-align:right;white-space:nowrap}
+.guide td small {font:13px Rubik,sans-serif;color:#a7b7ce}
+tr:target {background:#163254}
+@media(max-width:820px) {
+  .table {overflow:visible;border:0}
+  table,tbody {display:block;background:transparent}
+  thead {position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  tr {display:grid;grid-template-columns:1fr auto;margin:12px 0;padding:14px;background:#101c2e;border:1px solid var(--stroke);border-radius:12px}
+  td {display:block;border:0;padding:0;min-width:0}
+  td:first-child {grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
+  td:nth-child(2) {grid-column:1/-1;width:100%;padding-block:8px}
+  td:nth-child(2) code {white-space:normal;font-size:clamp(10px,3.25vw,14px);color:#91dbc9}
+  td:nth-child(3)::before {content:'פענוח';color:var(--muted);font-size:13px}
+  td:last-child::before {content:'יחידה ויעד';color:var(--muted);font-size:13px}
+}
+.game {border:1px solid var(--stroke);padding:24px;background:#0f1b30;border-radius:16px;margin:22px 0}
+.rail {height:6px;border-radius:10px;background:linear-gradient(90deg,#203855,#5187c9,#203855);position:relative;margin:16px 0 36px}
+#player {width:26px;height:26px;border-radius:50%;background:#72d9ff;box-shadow:0 0 20px #49b6ff99;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.game div:last-child {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+@media(max-width:730px){.intro img{display:none}.guide {font-size:15px;padding-top:25px}.guide h2{font-size:22px}.guide pre{font-size:13px;padding:12px}.guide details{padding:12px}.game{padding:15px}}

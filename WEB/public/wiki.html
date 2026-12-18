@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BlueTile Wiki · מפרט BLE ושילוב במשחק</title>
+  <meta name="description" content="מדריך חיבור ל־STEVAL-BCN002V1, מבנה חבילות ה־BLE, יחידות מדידה ודוגמת משחק ב־JavaScript.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="wiki.css">
+  <link rel="alternate" type="application/json" href="ble.json">
+  <script type="module" src="tilt.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+  <a class="brand" href="./"><img src="mark.svg" alt="" width="35" height="35">BlueTile</a>
+  <span class="model">Wiki</span><span class="spacer"></span>
+  <a class="wiki" href="./">חזרה למפה ←</a>
+</nav></header>
+<main class="wrap guide">
+  <div class="intro">
+    <div><h1>מדריך החיבור ל־BlueTile</h1>
+      <p>הכרטיס העגול <bdi>STEVAL-BCN002V1</bdi> מכיל שישה רכיבי חישה ומעבד <bdi>BlueNRG-2</bdi>. המתאם <bdi>STEVAL-BCN002V1D</bdi> מספק מתח וצריבה ב־USB. המדידות עוברות ישירות מהכרטיס ללקוח ב־Bluetooth Low Energy.</p>
+      <div class="links"><a href="#gatt">מאפייני BLE</a><a href="#game">דוגמת משחק</a><a href="#legacy">קושחת המפעל</a><a href="ble.json" dir="ltr">ble.json ↗</a></div>
+    </div>
+    <img src="board.svg" width="160" height="160" alt="לוח החיישנים">
+  </div>
+  <section>
+    <h2>חיבור ראשון</h2>
+    <ol>
+      <li>בהזנת USB הוציאו קודם את סוללת המטבע. חברו את הלוח למתאם, הפעילו Bluetooth ופתחו את <a href="./">מפת החיישנים</a> ב־Chrome או Edge עם תמיכת Web Bluetooth דרך HTTPS או localhost.</li>
+      <li>לחצו על <b>חיבור ללוח</b> ובחרו <bdi>TileLab1</bdi>. חלון הבחירה דורש לחיצה של המשתמש. ההדגמה מסומנת בכתום. בחיבור מוצלח יופיע ״שידור חי״ בירוק.</li>
+      <li>הפעילו את מד הקול לפי בחירה. השהיה מקפיאה את התצוגה ואת הייצוא, והדגימה נמשכת. מעבר לרקע מכבה את מד הקול. ה־CSV כולל עד כדקה של דגימות, שורה לכל עדכון. תאים ריקים מציינים שדות שלא נמדדו באותו עדכון.</li>
+    </ol>
+    <p>הלוח מקבל חיבור יחיד, ללא צימוד או אימות. כל לקוח בטווח שמצליח להתחבר יכול לקרוא נתונים. סגרו חיבורים אחרים לפני המשחק. האתר מעבד מדידות בזיכרון המקומי בלבד. ב־TileLab1 המיקרופון משדר שני מספרים בלבד, בלי הקלטות קול.</p>
+  </section>
+  <section id="gatt">
+    <h2>שירות החיישנים של TileLab1</h2>
+    <p>לסוכן AI מומלץ להתחיל ב־<a href="ble.json">מפרט המכונה</a>. הוא כולל UUID מלא לכל מאפיין, היסטים, סוגים, יחידות, מצבים וקצבים. לחיבור מהדפדפן אפשר להעתיק יחד את <a href="bluetile.js">bluetile.js</a>, <a href="transport.js">transport.js</a> ו־<a href="protocol.js">protocol.js</a> לתיקייה אחת.</p>
+    <pre>Service UUID    53b10000-7602-4c48-9b4d-407a63ef1101
+Name            TileLab1
+Properties      Read + Notify
+CCCD            0x2902   ·   01 00 = on   ·   00 00 = off</pre>
+    <p>מאפיין (Characteristic) הוא ערוץ נתונים בשירות GATT. קריאת Read מחזירה את המדידה האחרונה. להרשמה לעדכונים השתמשו ב־<code>startNotifications()</code> או ב־<code>start_notify</code>. בצעו פעולות GATT בזו אחר זו. אפשר להירשם לכל מאפיין בנפרד ולכל ה־11 יחד, בלי לכתוב פקודות הפעלה.</p>
+    <h3>איך מפענחים חבילה</h3>
+    <pre>Byte offset   0        1        2        3    │  4      │  5 … end
+              tick in ms  ·  uint32 LE        │ status  │  payload</pre>
+    <p>כל המספרים ב־little-endian. האות <code>i</code> מציינת מספר שלם עם סימן ו־<code>u</code> ללא סימן. <code>tick</code> הוא זמן מאז האתחול במילישניות, גולש בכל כ־49.7 ימים. לחישוב הפרש ב־JS השתמשו ב־<code>(tick - previous) &gt;&gt;&gt; 0</code>. חילוק כל שדה בגורם שבטבלה נותן את היחידה המוצגת.</p>
+    <p><b>בית המצב</b> קובע אם יש לפענח את הנתון. <code>0</code> תקין, <code>1</code> אתחול, <code>2</code> תקלה בחיישן, <code>3</code> מרחק מחוץ לטווח ו־<code>4</code> מיקרופון כבוי. בכל מצב שאינו אפס התעלמו מבתי הנתון. אין להחליף ערך חסר באפס.</p>
+    <p>לדוגמה, בחבילת תאוצה <code>32 00 00 00 00 9e fd 31 01 e8 03</code> השעון הוא 50 מילישניות, המצב תקין והתוצאה היא <code>[-0.610, 0.305, 1.000] g</code>. שלושת הערכים מתחילים בבתים 5, 7 ו־9.</p>
+    <div class="table" tabindex="0" aria-label="טבלת מאפיינים, אפשר לגלול לרוחב">
+    <table><thead><tr><th>מדידה ורכיב</th><th>UUID מלא ומשמעות</th><th>פענוח ואורך כולל</th><th>יחידה ויעד</th></tr></thead>
+    <tbody>
+    <tr id="acceleration"><td><strong>תאוצה</strong><code>acceleration</code><small>LSM6DSO</small></td>
+      <td><code>53b10001-7602-4c48-9b4d-407a63ef1101</code><p>כולל כבידה. במנוחה צפוי גודל וקטור קרוב ל־1.</p></td>
+      <td><code>i16 × 3 / 1000</code><code>x · y · z</code><small>11 בתים</small></td>
+      <td><code>g</code><code>20 Hz</code></td></tr>
+    <tr id="gyroscope"><td><strong>מהירות סיבוב</strong><code>gyroscope</code><small>LSM6DSO</small></td>
+      <td><code>53b10002-7602-4c48-9b4d-407a63ef1101</code><p>מהירות זוויתית בכל ציר. סטייה קטנה במנוחה היא הטיה של החיישן.</p></td>
+      <td><code>i32 × 3 / 1000</code><code>x · y · z</code><small>17 בתים</small></td>
+      <td><code>°/s</code><code>20 Hz</code></td></tr>
+    <tr id="magnetic"><td><strong>שדה מגנטי</strong><code>magnetic</code><small>LIS2MDL</small></td>
+      <td><code>53b10003-7602-4c48-9b4d-407a63ef1101</code><p>שלושה צירי שדה מגנטי. מתכות ומגנטים קרובים משנים את הקריאה.</p></td>
+      <td><code>i32 × 3 / 10</code><code>x · y · z</code><small>17 בתים</small></td>
+      <td><code>µT</code><code>20 Hz</code></td></tr>
+    <tr id="distance"><td><strong>מרחק</strong><code>distance</code><small>VL53L1X</small></td>
+      <td><code>53b10004-7602-4c48-9b4d-407a63ef1101</code><p>זמן מעוף אופטי. מצב 3 מתורגם ל־null. אל תפרשו אותו כאפס מרחק.</p></td>
+      <td><code>u16 × 1 / 1</code><code>distance</code><small>7 בתים</small></td>
+      <td><code>mm</code><code>10 Hz</code></td></tr>
+    <tr id="temperature"><td><strong>טמפרטורה</strong><code>temperature</code><small>HTS221</small></td>
+      <td><code>53b10005-7602-4c48-9b4d-407a63ef1101</code><p>טמפרטורה בסמוך לרכיב. חום מהכרטיס יכול להעלות אותה.</p></td>
+      <td><code>i16 × 1 / 10</code><code>temperature</code><small>7 בתים</small></td>
+      <td><code>°C</code><code>2 Hz</code></td></tr>
+    <tr id="humidity"><td><strong>לחות יחסית</strong><code>humidity</code><small>HTS221</small></td>
+      <td><code>53b10006-7602-4c48-9b4d-407a63ef1101</code><p>לחות יחסית בטווח 0 עד 100 אחוז.</p></td>
+      <td><code>u16 × 1 / 10</code><code>humidity</code><small>7 בתים</small></td>
+      <td><code>%RH</code><code>2 Hz</code></td></tr>
+    <tr id="pressure"><td><strong>לחץ</strong><code>pressure</code><small>LPS22HH</small></td>
+      <td><code>53b10007-7602-4c48-9b4d-407a63ef1101</code><p>ערך גולמי בפסקל. האתר מציג הקטופסקל.</p></td>
+      <td><code>u32 × 1 / 100</code><code>pressure</code><small>9 בתים</small></td>
+      <td><code>hPa</code><code>2 Hz</code></td></tr>
+    <tr id="sound"><td><strong>עוצמת קול</strong><code>sound</code><small>MP34DT05-A</small></td>
+      <td><code>53b10008-7602-4c48-9b4d-407a63ef1101</code><p>עוצמה אפקטיבית (RMS) ושיא באותו חלון. הערך קרוב יותר לאפס ככל שהאות חזק יותר.</p></td>
+      <td><code>i16 × 2 / 100</code><code>sound · peak</code><small>9 בתים</small></td>
+      <td><code>dBFS</code><code>10 Hz</code></td></tr>
+    <tr id="voltage"><td><strong>מתח הזנה</strong><code>voltage</code><small>BlueNRG-2 ADC</small></td>
+      <td><code>53b10009-7602-4c48-9b4d-407a63ef1101</code><p>דגימה אחת בכל חמש שניות. בהזנת USB זו קריאת מתח הלוח.</p></td>
+      <td><code>u16 × 1 / 1000</code><code>voltage</code><small>7 בתים</small></td>
+      <td><code>V</code><code>0.2 Hz</code></td></tr>
+    <tr id="heading"><td><strong>כיוון</strong><code>heading</code><small>MotionFX</small></td>
+      <td><code>53b1000a-7602-4c48-9b4d-407a63ef1101</code><p>זווית סביב הציר האנכי בטווח ‎0 ≤ θ < 360. מושפעת מכיול ומסביבת הלוח.</p></td>
+      <td><code>u16 × 1 / 100</code><code>heading</code><small>7 בתים</small></td>
+      <td><code>°</code><code>20 Hz</code></td></tr>
+    <tr id="rotation"><td><strong>מנח מרחבי</strong><code>rotation</code><small>MotionFX</small></td>
+      <td><code>53b1000b-7602-4c48-9b4d-407a63ef1101</code><p>קווטרניון בסדר XYZW. נרמלו לפני שימוש במנוע תלת־ממד והתאימו את הצירים למנוע.</p></td>
+      <td><code>i16 × 4 / 10000</code><code>x · y · z · w</code><small>13 בתים</small></td>
+      <td><code>—</code><code>20 Hz</code></td></tr>
+    </tbody></table></div>
+    <p>בכל ערוץ נשמרת דגימה אחת הממתינה לשידור. בעומס, דגימה חדשה עשויה להחליף את קודמתה. השתמשו בשעון מהחבילה לסנכרון בין המדידות. ההגעה לדפדפן יכולה להיות מאוחרת או לא לפי הסדר בין ערוצים שונים.</p>
+    <details><summary>כיצד החיישנים מחוברים למעבד?</summary>
+      <p>חמישה רכיבים מחוברים ב־I²C בקצב 400 kHz. טווח התאוצה הוא ‎±2 g וטווח הג׳יירוסקופ ‎±2000 °/s. חיישן המרחק מופעל דרך DIO7. המיקרופון מחובר ב־PDM דרך DIO1 ו־DIO2. החישוב המקומי מסיר את רכיב ה־DC ומסכם 800 דגימות בחלון של כ־100 מילישניות. קריאת המתח נעשית באותו ADC, בין חלונות הקול, וגורמת לפער קצר. הכיוון והקווטרניון מחושבים ב־MotionFX על סמך תשעה צירי מדידה.</p>
+      <p>תאורה כחולה מסמנת פרסום BLE, ירוקה מסמנת חיבור ואדומה קבועה מציינת כשל באתחול שירותי BLE. המהדורה מיועדת ללימוד בהזנת USB. חיישני התנועה והסביבה ממשיכים להידגם גם כשאין חיבור.</p>
+    </details>
+  </section>
+  <section id="game">
+    <h2>הטיית הלוח כבקר למשחק</h2>
+    <p>החזיקו את הלוח במנח נוח ולחצו על חיבור למשחק. הדגימה הראשונה קובעת את נקודת האפס. הטיה בציר X מזיזה את הנקודה הכחולה. כשהקריאות מפסיקות ליותר מ־300 מילישניות היא חוזרת למרכז.</p>
+    <div class="game">
+      <div class="rail" dir="ltr"><span id="player"></span></div>
+      <div><button class="primary" id="start">חיבור למשחק</button><span id="state" role="status">מנותק</span></div>
+    </div>
+    <p>הדוגמה משתמשת במצב <code>motion</code> שתומך בשתי הקושחות. במשחק שמיועד רק ל־TileLab1 אפשר להירשם רק לתאוצה באמצעות <code>mode: 'lab:acceleration'</code>. בשאר הערוצים החליפו את שם השדה לפי הטבלה. המצב <code>overview</code> הוא ברירת המחדל, ו־<code>sound</code> מוסיף את מד הקול ב־TileLab1.</p>
+    <details><summary>קוד המשחק המלא ב־JavaScript</summary>
+      <p>טענו את <a href="tilt.js">tilt.js</a> כ־<code>type="module"</code> לצד שלושת קובצי הלקוח. נדרשים כפתור <code>start</code>, שדה <code>state</code> ואלמנט <code>player</code> במיקום מוחלט בתוך מסילה במיקום יחסי.</p>
+      <pre id="game-code">import { connectBlueTile } from './bluetile.js'
+
+const start = document.querySelector('#start')
+const player = document.querySelector('#player')
+const status = document.querySelector('#state')
+let board, neutral, x = 0, last = 0
+
+function stop() {
+  board?.disconnect()
+  board = undefined
+  start.textContent = 'חיבור למשחק'
+  status.textContent = 'מנותק'
+  player.style.left = '50%'
+}
+
+start.onclick = async () =&gt; {
+  if (board) return stop()
+  start.disabled = true
+  neutral = undefined
+  x = last = 0
+  status.textContent = 'בוחרים לוח…'
+  try {
+    board = await connectBlueTile({
+      mode: 'motion',
+      onData({ acceleration: a }) {
+        if (!a) return
+        neutral ??= a.x
+        const tilt = a.x - neutral
+        const target = Math.abs(tilt) &lt; 0.04 ? 0 : tilt * 2
+        x += 0.28 * (Math.max(-1, Math.min(1, target)) - x)
+        last = performance.now()
+      },
+      onDisconnect: stop,
+    })
+    start.textContent = 'ניתוק'
+  } catch (error) {
+    stop()
+    status.textContent = error.name === 'NotFoundError'
+      ? 'הבחירה בוטלה' : 'בדקו חיבור ותמיכה ב־Bluetooth'
+  } finally {
+    start.disabled = false
+  }
+}
+
+function frame() {
+  if (board) {
+    const fresh = last &gt; 0 &amp;&amp; performance.now() - last &lt; 300
+    player.style.left = (50 + (fresh ? 44 * x : 0)) + '%'
+    const message = fresh ? 'הטו את הלוח' : 'ממתין לתאוצה'
+    if (status.textContent !== message) status.textContent = message
+  }
+  requestAnimationFrame(frame)
+}
+frame()
+window.addEventListener('pagehide', stop)</pre>
+    </details>
+    <p>אם המשחק רץ בתוך דף המפה, אפשר להאזין ל־<code>window</code> לאירוע <code>bluetile</code> במקום לפתוח חיבור נוסף. האירוע מתקבל רק מנתוני BLE אמיתיים. <code>detail.data</code> מכיל את השדות שהתעדכנו, <code>time</code> הוא זמן הקבלה במחשב, וב־TileLab1 נכללים גם <code>signal</code>, <code>characteristic</code> ו־<code>tick</code>. דף נפרד צריך חיבור משלו. בלקוח העצמאי השתמשו גם ב־<code>onQuality(packet)</code> כדי לזהות כשלים וב־<code>disconnect()</code> בסיום.</p>
+  </section>
+  <section id="legacy">
+    <h2>תאימות ל־BCN-002</h2>
+    <p>בקושחת המפעל BLE_SensorDemo יש להחליף בין קבוצות מדידה. המפה עוברת בין מתח, סביבה ותנועה. מד הקול עוצר זמנית את המדידות האחרות. למשחק הטיה רציף בחרו <code>motion</code>.</p>
+    <details><summary>מפת המאפיינים של קושחת המפעל שהאתר קורא</summary>
+      <p>שירות <code>00000000-0001-11e1-9ab4-0002a5d5c51b</code>. הוסיפו לכל קידומת UUID את הסיומת <code>-0001-11e1-ac36-0002a5d5c51b</code>. פרט לקול וסנכרון, שני הבתים הראשונים הם שעון מילישניות מסוג u16. ההיסטים להלן מתחילים באפס.</p>
+      <ul>
+        <li><code>00e00000</code> תשעה ערכי i16. תאוצה מ־2 חלקי 1000, ג׳יירוסקופ מ־8 חלקי 100 ושדה מגנטי מ־14 חלקי 10.</li>
+        <li><code>001c0000</code> לחץ i32 מ־2 חלקי 100, לחות u16 מ־6 וטמפרטורה i16 מ־8 חלקי 10 כל אחת.</li>
+        <li><code>02000000</code> מרחק u16 מ־2 אחרי מסכה <code>0x7fff</code>. מחוץ ל־1 עד 4000 מ״מ מתקבל null. נרשמים אליו אחרון אחרי התנועה.</li>
+        <li><code>00000100</code> קווטרניון XYZ כ־i16 מ־2 חלקי 10000. משלימים W חיובי לפי אורך יחידה. <code>00000040</code> כיוון u16 מ־2 חלקי 100.</li>
+        <li><code>00020000</code> אומדן טעינה u16 מ־2 חלקי 10 ומתח במיליוולט מ־4. בחיבור USB אין להסיק מכך אחוז סוללה.</li>
+        <li><code>40000000</code> סנכרון מפענח BlueVoice, אינדקס u16 ותחזית i32. <code>08000000</code> חבילות שמע IMA ADPCM של 20 בתים, חצי בית נמוך קודם. בקושחה זו בלבד הדפדפן מפענח שמע מקומית לחישוב עוצמה ושיא. אין שמירת שמע.</li>
+        <li><code>20000000</code> מצב LED בבית 2. הרשמה קצרה מחדשת את שעון הדגימה לאחר יציאה מקול, בלי לכתוב פקודות לנורית.</li>
+      </ul>
+    </details>
+  </section>
+  <section>
+    <h2>אם אין קריאות</h2>
+    <p>ודאו שהלוח מוזן, שהדפדפן תומך ב־Web Bluetooth ושאין חיבור אחר בטלפון, בלשונית או בתוכנת בדיקה. אם שם הלוח השתנה אחרי צריבה, נתקו את המתח וחברו מחדש ובחרו את TileLab1. במצב ״מחוץ לטווח״ נסו עצם בהיר במרחק של כמה עשרות סנטימטרים. אם ערוץ יחיד מדווח על תקלה, בדקו את בית המצב שלו.</p>
+    <div class="links">
+      <a href="https://www.st.com/resource/en/data_brief/steval-bcn002v1b.pdf#page=2">מפת הרכיבים של ST</a>
+      <a href="https://www.st.com/resource/en/user_manual/um2501-how-to-use-the-bluenrgtile-bluetooth-le-enabled-sensor-node-development-kit-stmicroelectronics.pdf">מדריך החומרה</a>
+      <a href="https://developer.chrome.com/docs/capabilities/bluetooth">Web Bluetooth</a>
+      <a href="./">חזרה למפה ←</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

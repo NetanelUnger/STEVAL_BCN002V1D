@@ -38,11 +38,14 @@ async def check(client, with_sound):
     chars = {IDS[c.uuid]:c for c in service.characteristics if c.uuid in IDS}
     if chars.keys() != FORMATS.keys() or len(service.characteristics) != len(IDS):
         raise RuntimeError(f"Incorrect characteristic set. Found {list(chars)}")
+    supply_mv = None
     for name, c in chars.items():
         if not {"read","notify"}.issubset(c.properties):
             raise ValueError(f"{name}: missing Read or Notify")
         raw = await client.read_gatt_char(c, use_cached=False)
-        parse(name, raw)
+        print(f"Read {name}: {parse(name, raw)}")
+        if name == "voltage" and raw[4] == 0:
+            supply_mv = int.from_bytes(raw[5:], "little")
         if name=="sound" and raw[4]!=4:
             raise ValueError("Microphone should be off before subscribing")
     print("11 distinct Read + Notify characteristics. Initial reads passed.")
@@ -51,7 +54,7 @@ async def check(client, with_sound):
         messages.put_nowait((IDS[c.uuid], bytes(data)))
     selected = [k for k in FORMATS if k!="sound" or with_sound]
     async def run(names, count, seconds):
-        active, ticks = [], {n:set() for n in names}
+        active, ticks, latest = [], {n:set() for n in names}, {}
         try:
             for n in names:
                 await client.start_notify(chars[n], rx)
@@ -67,8 +70,13 @@ async def check(client, with_sound):
                     raise ValueError(f"Unexpected notification from {key}")
                 tick, value = parse(key, data)
                 if value is not None:
+                    if key == "voltage" and supply_mv and abs(value[0] - supply_mv) > 200:
+                        raise ValueError(f"Supply changed by over 200 mV: {supply_mv} -> {value[0]}")
                     ticks[key].add(tick)
+                    latest[key] = value
             print("OK", {k:len(v) for k,v in ticks.items()})
+            if len(names)>1:
+                print("Concurrent raw values:", latest)
         finally:
             for n in reversed(active):
                 with suppress(Exception):

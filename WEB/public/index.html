@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a1120">
+  <meta name="description" content="מפת חיישנים אינטראקטיבית של BlueTile. חברו את STEVAL-BCN002V1 ב־Bluetooth וקראו נתוני תנועה, סביבה, מרחק וקול.">
+  <title>BlueTile · מפת החיישנים</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <a class="brand" href="./"><img src="mark.svg" alt="" width="35" height="35">BlueTile</a>
+    <span class="model" dir="ltr">STEVAL-BCN002V1</span>
+    <span class="spacer"></span>
+    <a class="wiki" href="wiki.html"><i data-icon="book"></i><span>Wiki</span></a>
+    <button class="primary" id="connect"><i data-icon="bt"></i><span>חיבור ללוח</span></button>
+  </nav>
+</header>
+<main class="wrap">
+  <section class="toolbar">
+    <h1>מפת החיישנים</h1>
+    <span id="status" role="status" data-state="demo">הדגמה · נתונים מדומים</span>
+    <span class="spacer"></span>
+    <div class="controls">
+      <button id="demo" hidden><i data-icon="play"></i>הדגמה</button>
+      <button id="audio" hidden aria-pressed="false"><i data-icon="mic"></i><span>הפעלת מד קול</span></button>
+      <button id="pause" aria-pressed="false"><i data-icon="pause"></i><span>השהיה</span></button>
+      <button id="csv" title="הורדת הקריאות בקובץ CSV"><i data-icon="download"></i>CSV</button>
+    </div>
+  </section>
+  <p id="notice" hidden role="alert"></p>
+  <noscript>הפעילו JavaScript כדי להשתמש במפה. <a href="wiki.html">מדריך ה־BLE</a> זמין גם בלי JavaScript.</noscript>
+  <section class="stage" dir="ltr" aria-label="מיקומי החיישנים והמדידות">
+    <div class="center">
+      <div class="halo"></div>
+      <img id="board" src="board.svg" alt="המיקום של ששת רכיבי החישה בצד הקדמי של STEVAL-BCN002V1" width="600" height="600">
+      <svg id="lines" aria-hidden="true"></svg>
+      <div id="mobile-map"></div>
+    </div>
+  </section>
+  <section class="instruments" aria-label="נתונים נוספים">
+    <div><i data-icon="compass"></i><span>כיוון</span><bdi id="heading">—</bdi></div>
+    <div><i data-icon="cube"></i><span>סיבוב</span><bdi id="rotation">—</bdi></div>
+    <div><i data-icon="bolt"></i><span>מתח הזנה</span><bdi id="voltage">—</bdi></div>
+  </section>
+  <footer><span><i data-icon="info"></i>לחצו על חיישן לגרף מורחב, הסבר וניסוי קצר.</span><a href="wiki.html#game">איך מחברים למשחק? <i data-icon="back"></i></a></footer>
+</main>
+<dialog id="detail" dir="rtl" aria-labelledby="detail-title">
+  <div class="dialog-head">
+    <div class="badge"></div><div><h2 id="detail-title"></h2><code id="chip"></code></div>
+    <button id="close" aria-label="סגירה"><i data-icon="close"></i></button>
+  </div>
+  <p id="description"></p>
+  <div id="tabs"></div>
+  <div id="readout" dir="ltr"></div>
+  <canvas id="plot" aria-label="היסטוריית המדידות"></canvas>
+  <div id="plot-info"></div>
+  <p class="try"><strong>נסו בעצמכם</strong> <span></span></p>
+  <a id="spec" href="wiki.html">מפרט BLE ב־Wiki <i data-icon="back"></i></a>
+</dialog>
+</body>
+</html>

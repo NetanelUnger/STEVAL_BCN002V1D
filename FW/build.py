@@ -86,7 +86,9 @@ def main():
         else:
             flags += ["-Wno-error=implicit-function-declaration", "-Wno-error=incompatible-pointer-types"]
         obj = src.stem + ".o"
-        run(gcc, *target, *flags, *["-D"+d for d in definitions], *["-I"+str(p) for p in inc],
+        # ST's HTS221 assertions include __FILE__. Keep local paths out of flash.
+        run(gcc, *target, *flags, f"-ffile-prefix-map={HERE}=FW", f"-ffile-prefix-map={SDK}=SDK",
+            *["-D"+d for d in definitions], *["-I"+str(p) for p in inc],
             "-c", src, "-o", obj)
         return obj
     with ThreadPoolExecutor(max_workers=6) as pool:

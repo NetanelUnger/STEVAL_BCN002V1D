@@ -61,9 +61,11 @@ for label in symbols:
 for label in """SystemInit SdkEvalIdentification Clock_Init GPIO_Configuration ADC_DMA_Configuration
     SdkEvalLedInit SdkEvalLedOn SdkEvalLedOff SdkEvalI2CInit GPIO_WriteBit Clock_Wait
     BlueNRG_Stack_Initialization aci_gatt_init aci_hal_set_tx_power_level aci_l2cap_connection_parameter_update_req
-    ADC_GetRawData""".split():
+    ADC_Cmd ADC_GetRawData""".split():
     intercept(label, zero)
-intercept("ADC_GetFlagStatus", lambda a:1)
+# A one-shot conversion raises EOC once. Reading the flag clears it.
+adc_flags = iter([0, 1] * 11)
+intercept("ADC_GetFlagStatus", lambda a:next(adc_flags))
 intercept("ADC_ConvertBatterySensor", lambda a:struct.unpack("<I",struct.pack("<f",3.25))[0])
 for label, fmt, values in [
     ("lsm6dso_device_id_get","B",[0x6c]), ("lsm6dso_reset_get","B",[0]),
@@ -152,13 +154,13 @@ for t in range(1,551):
     write(symbols["SystemClockTick"],"I",t)
     if t==2:
         event("hci_le_connection_complete_event",0,1)
-    if t in (10,300):
+    if t in (30,300):
         ptr=0x20005000
-        write(ptr,"H",int(t==10))
+        write(ptr,"H",int(t==30))
         event("aci_gatt_attribute_modified_event",1,11+7*3+2,0,2,ptr)
-    if t in (20,310):
-        assert m.mem_read(symbols["recording"],1)[0]==int(t==20)
-    if 10<t<300 and t%10==0:
+    if t in (40,310):
+        assert m.mem_read(symbols["recording"],1)[0]==int(t==40)
+    if 30<t<300 and t%10==0:
         write(symbols["ADC_Buffer"],"80h",*([-500,500]*40))
         event("half_buffer",0)
     if t==60:
