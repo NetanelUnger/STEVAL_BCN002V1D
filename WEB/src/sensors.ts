@@ -1,4 +1,4 @@
-import type { Sample, Signal } from './protocol.ts'
+import type { Signal } from './protocol.ts'
 import type { Icon } from './icons.ts'
 
 export const signals: Record<Signal, [string, string, number]> = {
@@ -32,20 +32,3 @@ export const sensors: Sensor[] = [
     description:'חיישן זמן מעוף (ToF) מודד כמה זמן עובר עד שאור תת־אדום חוזר מהעצם שמולו. התוצאה במילימטרים. אור סביבתי חזק או משטח כהה יכולים לקצר את טווח המדידה.',
     experiment:'החזיקו פיסת נייר כ־10 ס״מ מעל החיישן. הרחיקו אותה פי שניים ובדקו אם הקריאה משתנה מכ־100 לכ־200 מ״מ.'},
 ]
-
-export function example(t: number): Sample {
-  const s = Math.sin
-  const x = .26*s(1.2*t)+.03*s(3*t), y = .17*s(1.8*t+2)
-  const angle = .6+.18*s(.87*t)
-  const wave = Math.abs(s(t*1.8)+.23*s(13*t)+.32*s(t*5))
-  const sound = -57+wave*14+5*s(35*t)+3*s(19*t)
-  return {
-    pressure:1012.84+.3*s(.9*t)+.13*s(2.2*t+2)+.065*s(6.8*t)+.03*s(12*t),
-    acceleration:{x,y,z:Math.sqrt(1-x*x-y*y)}, gyroscope:{x:5*s(t*2),y:-4*s(2.6*t),z:9*s(.87*t+1.57)},
-    magnetic:{x:14+7*s(t*.8)+s(t*5),y:-28+4*s(1.4*t),z:34+1.3*s(t*1.4)},
-    distance:Math.round(215+104*s(t*1.24)+19*s(t*3)+6*s(t*4.1)),
-    temperature:24.2+.34*s(.68*t)+.1*s(1.53*t), humidity:53.3-1.1*s(.7*t)+.15*s(3.3*t),
-    sound,peak:sound+9+3*s(4*t), voltage:3.31, heading:angle*180/Math.PI,
-    rotation:{x:0,y:0,z:s(angle/2),w:Math.cos(angle/2)},
-  }
-}

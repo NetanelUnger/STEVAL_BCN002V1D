@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { History,csv } from '../src/history.ts'
-import { example,sensors } from '../src/sensors.ts'
+import { sensors } from '../src/sensors.ts'
 import { labChannels,layout,signalOf,uuid,LAB_SERVICE } from '../src/protocol.ts'
 
 const read=(file:string)=>readFileSync(new URL('../public/'+file,import.meta.url),'utf8')
@@ -40,7 +40,7 @@ test('Range and sensor errors replace old readings, CSV distinguishes missing an
 })
 test('History is bounded and can clear old microphone readings',()=>{
   const h=new History()
-  for (let time=0;time<130000;time+=100) h.push({data:example(time/1000),time})
+  for (let time=0;time<130000;time+=100) h.push({data:{pressure:1010,sound:-55,peak:-45},time})
   assert.ok(h.points.length<=611)
   assert.ok(h.series.get('pressure')!.length<=611)
   h.clearSound()

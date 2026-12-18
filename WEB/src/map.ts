@@ -41,7 +41,13 @@ detail.addEventListener('click',e=>{
   const b=detail.getBoundingClientRect()
   if (e.target===detail && (e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)) detail.close()
 })
-detail.onclose=()=>{ chosen=undefined; focusPin() }
+function clearDetail() {
+  el('readout').replaceChildren()
+  el('plot-info').replaceChildren()
+  const plot=el<HTMLCanvasElement>('plot')
+  plot.getContext('2d')?.clearRect(0,0,plot.width,plot.height)
+}
+detail.onclose=()=>{ chosen=undefined; clearDetail(); focusPin() }
 
 function focusPin(id?: string) {
   for (const g of lines.children) g.classList.toggle('hot',g.id === 'wire-'+id)
@@ -123,10 +129,26 @@ function valueHTML(v:string) {
   return v.includes('<') ? v : '<span class="empty" dir="rtl">'+v+'</span>'
 }
 
+function idle(k:Signal) {
+  const [name,unit]=signals[k]
+  const label = k==='sound'?'עוצמה ושיא':k==='distance'?'זמן מעוף אופטי':k==='magnetic'?'שלושה צירים':k==='pressure'?'לחץ ברומטרי':name
+  return '<span class="idle">'+label+'<bdi>'+unit+'</bdi></span>'
+}
+
 export function paint(h:History,now:number,source:Source, mic:boolean,legacy:boolean, frozen:boolean) {
   lastPaint=[h,now,source,mic,legacy,frozen]
-  const render=(k:Signal)=>valueHTML(field(h,k,now,mic,legacy))
+  const waiting=source!=='live'
+  stage.classList.toggle('waiting',waiting)
+  if (waiting) clearDetail()
+  el('readout').hidden=el('plot').hidden=waiting
+  const render=(k:Signal)=>waiting?'—':valueHTML(field(h,k,now,mic,legacy))
   for (const {s,value,mini,chart} of cards) {
+    if (waiting) {
+      value.innerHTML=s.keys.map(idle).join('')
+      mini.textContent=''
+      chart.getContext('2d')?.clearRect(0,0,chart.width,chart.height)
+      continue
+    }
     const [k,k2]=s.keys
     let html=render(k)
     if (k==='acceleration') html='<span>'+html+'</span><span>'+render(k2)+'</span>'
@@ -144,12 +166,12 @@ export function paint(h:History,now:number,source:Source, mic:boolean,legacy:boo
   for (const k of ['rotation','heading','voltage'] as const) el(k).innerHTML=render(k)
   if (!chosen) return
   el('readout').innerHTML=render(tab)
-  const rows=h.series.get(tab)??[]
+  const rows=waiting?[]:h.series.get(tab)??[]
   graph(el<HTMLCanvasElement>('plot'),rows,now,chosen.color,true)
-  const label=source==='live'?'לוח מחובר':source==='demo'?'הדגמה':'אין חיבור'
+  const label=source==='live'?'לוח מחובר':'אין חיבור'
   const range=rows.filter(r=>r.time>=now-10000).flatMap(p=>p.sample)
   const info=el('plot-info')
-  info.textContent=label+(frozen?' · מושהה':'')+' · 10 שניות אחרונות'
+  info.textContent=waiting?'חברו את הלוח כדי לראות את המדידות.':label+(frozen?' · מושהה':'')+' · 10 שניות אחרונות'
   if (range.length) {
     const [,unit,digits]=signals[tab]
     const span=document.createElement('bdi')

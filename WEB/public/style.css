@@ -38,7 +38,6 @@ nav {height:74px;gap:24px}
 h1 {font-weight:620;font-size:clamp(28px,2.6vw,38px);letter-spacing:-1px}
 #status {font-size:14px;font-weight:450;border-radius:30px;padding:6px 12px;display:inline-flex;align-items:center;gap:8px;color:var(--muted);background:#172338}
 #status::before {content:'';width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
-#status[data-state=demo] {color:#ffc571;background:#2e271e}
 #status[data-state=live] {color:#51e1b4;background:#102f30}
 .controls {gap:9px}
 .controls button,#tabs button,#close {background:#101c2e;border:1px solid var(--stroke);height:37px;border-radius:9px;padding:0 14px;gap:8px;font-size:14px;color:#d6e2f6}
@@ -106,6 +105,11 @@ h1 {font-weight:620;font-size:clamp(28px,2.6vw,38px);letter-spacing:-1px}
 .imu small,.magnet small {font-size:13px;width:30px;text-align:right}
 .empty {display:block;font-size:16px;font-weight:400;line-height:1.5;color:var(--muted)}
 .sensor canvas {display:block;width:100%;height:27%;flex-shrink:1;min-height:14px;mask-image:linear-gradient(90deg,#000b,#000 26%)}
+.stage.waiting .sensor canvas {display:none}
+.stage.waiting .sensor .value {display:grid;margin:auto 0 3px;gap:7px;direction:rtl;justify-content:stretch;border-top:1px solid var(--stroke);padding-top:12px}
+.idle {display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;font-weight:400;color:var(--muted);line-height:1.35}
+.idle bdi {font:15px var(--mono);color:var(--accent)}
+.stage.waiting .mini bdi {display:none}
 .imu canvas {height:19%}
 .instruments {display:flex;justify-content:space-evenly;background:#0e192a;border:1px solid #23334b;padding:18px 0;border-radius:15px;margin-top:clamp(18px,3.2vh,36px)}
 .instruments div {display:flex;align-items:center;justify-content:center;gap:12px;color:#afc0da;padding:3px 0;flex:1}

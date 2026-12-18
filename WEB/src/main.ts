@@ -1,7 +1,6 @@
 import { connectBlueTile, type Connection } from './bluetile.ts'
 import { uuid, lab, type Sample, type Packet } from './protocol.ts'
 import { csv, History, type Source } from './history.ts'
-import { example } from './sensors.ts'
 import { drawIcons, icon } from './icons.ts'
 import { paint, el } from './map.ts'
 
@@ -12,22 +11,20 @@ let history=new History()
 let source:Source='offline'
 let audio=false
 let frozen: {history:History, time:number} | undefined
-let demoStart=0, demoTime=0
 let attempt=0
 
 function updateControls() {
-  const live=source==='live', demo=source==='demo', pending=source==='connecting'
+  const live=source==='live', pending=source==='connecting'
   const status=el('status')
   status.dataset.state=source
-  status.textContent=demo?'הדגמה · נתונים מדומים':pending?'ממתין לחיבור':live?
+  status.textContent=pending?'ממתין לחיבור':live?
     'שידור חי · '+connection?.name:'הלוח מנותק'
   btn('connect').disabled=pending
   btn('connect').querySelector('span')!.textContent=live?'ניתוק הלוח':pending?'מתחבר…':'חיבור ללוח'
-  btn('demo').hidden=demo||pending||live
   btn('audio').hidden=!live || !connection?.canListen
   btn('audio').querySelector('span')!.textContent=audio?'כיבוי מד קול':'הפעלת מד קול'
   btn('audio').setAttribute('aria-pressed',String(audio))
-  btn('pause').disabled=btn('csv').disabled=!(live||demo)
+  btn('pause').disabled=btn('csv').disabled=!live
   btn('pause').setAttribute('aria-pressed',String(!!frozen))
   btn('pause').querySelector('span')!.textContent=frozen?'המשך':'השהיה'
   btn('pause').querySelector('i')!.innerHTML=icon(frozen?'play':'pause')
@@ -52,25 +49,8 @@ function disconnect(message='') {
   reset('offline')
   notice(message)
 }
-function demo() {
-  reset('demo')
-  demoStart=Date.now()
-  demoTime=demoStart-10000
-  refresh()
-}
 function paintNow() {
-  paint(frozen?.history??history,frozen?.time??Date.now(),source,audio||source==='demo',connection?.split===false,!!frozen)
-}
-function refresh() {
-  const now=Date.now()
-  if (source==='demo') {
-    demoTime=Math.max(demoTime,now-10000)
-    while (demoTime<=now) {
-      history.push({time:demoTime,data:example((demoTime-demoStart)/1000)})
-      demoTime+=100
-    }
-  }
-  if (!frozen) paintNow()
+  paint(frozen?.history??history,frozen?.time??Date.now(),source,audio,connection?.split===false,!!frozen)
 }
 function setAudio(on:boolean) {
   if (!connection || source!=='live') return
@@ -86,7 +66,6 @@ function setAudio(on:boolean) {
 btn('connect').onclick=async()=>{
   if (connection) return disconnect()
   const token=++attempt
-  const wasDemo=source==='demo'
   reset('connecting')
   try {
     const link=await connectBlueTile({
@@ -111,13 +90,11 @@ btn('connect').onclick=async()=>{
     updateControls()
   } catch (error) {
     if (token!==attempt) return
-    if (wasDemo) demo()
-    else reset('offline')
+    reset('offline')
     const e=error as Error
     if (e.name!=='NotFoundError') notice(e.name==='Error'?e.message:'החיבור נכשל. בדקו ש־Bluetooth פעיל וסגרו חיבורים אחרים ללוח.')
   }
 }
-btn('demo').onclick=demo
 btn('audio').onclick=()=>setAudio(!audio)
 btn('pause').onclick=()=>{
   frozen=frozen?undefined:{history:structuredClone(history),time:Date.now()}
@@ -133,7 +110,7 @@ btn('csv').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 document.addEventListener('visibilitychange',()=>{if (document.hidden && audio) setAudio(false)})
-window.addEventListener('pagehide',()=>{ if (source!=='demo') disconnect() })
+window.addEventListener('pagehide',()=>disconnect())
 window.addEventListener('resize',paintNow)
-demo()
-setInterval(refresh,100)
+updateControls()
+setInterval(()=>{ if (source==='live' && !frozen) paintNow() },100)

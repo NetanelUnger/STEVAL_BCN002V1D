@@ -1,7 +1,7 @@
 import type { Quality, Sample, Signal } from './protocol.ts'
 
 export type Point = { time:number, tick?:number, data:Sample, signal?:Signal, quality?:Quality }
-export type Source = 'demo' | 'live' | 'offline' | 'connecting'
+export type Source = 'live' | 'offline' | 'connecting'
 export type Row = { time:number, sample:number[] }
 const limit = 60000
 export class History {

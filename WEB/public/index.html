@@ -23,13 +23,12 @@
 <main class="wrap">
   <section class="toolbar">
     <h1>מפת החיישנים</h1>
-    <span id="status" role="status" data-state="demo">הדגמה · נתונים מדומים</span>
+    <span id="status" role="status" data-state="offline">הלוח מנותק</span>
     <span class="spacer"></span>
     <div class="controls">
-      <button id="demo" hidden><i data-icon="play"></i>הדגמה</button>
       <button id="audio" hidden aria-pressed="false"><i data-icon="mic"></i><span>הפעלת מד קול</span></button>
-      <button id="pause" aria-pressed="false"><i data-icon="pause"></i><span>השהיה</span></button>
-      <button id="csv" title="הורדת הקריאות בקובץ CSV"><i data-icon="download"></i>CSV</button>
+      <button id="pause" disabled aria-pressed="false"><i data-icon="pause"></i><span>השהיה</span></button>
+      <button id="csv" disabled title="הורדת הקריאות בקובץ CSV"><i data-icon="download"></i>CSV</button>
     </div>
   </section>
   <p id="notice" hidden role="alert"></p>

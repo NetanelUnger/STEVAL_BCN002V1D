@@ -23,6 +23,10 @@ try {
   })
   page.on('pageerror',e=>console.error(e.message))
   await page.goto(url)
+  await page.waitForSelector('.sensor')
+  assert.equal(await page.locator('#status').getAttribute('data-state'),'offline')
+  assert.equal(await page.locator('.value strong, .axes, .sensor canvas:visible').count(),0)
+  assert.doesNotMatch(await page.locator('body').innerText(),/הדגמה|מדומים/)
   console.log('Web Bluetooth available',await page.evaluate(()=>!!navigator.bluetooth))
   await page.evaluate(()=>{
     window.samples={}
@@ -52,6 +56,7 @@ try {
     assert.equal(await page.evaluate(()=>window.samples.sound.count),last)
     await page.click('#connect')
     assert.equal(await page.locator('#status').getAttribute('data-state'),'offline')
+    assert.equal(await page.locator('.value strong, .axes, .sensor canvas:visible').count(),0)
     console.log('Physical BLE dashboard passed, including microphone stop and disconnect')
     await page.waitForTimeout(1500)
     await page.goto(new URL('wiki.html#game',url).href)
